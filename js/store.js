@@ -35,6 +35,7 @@ function load() {
       state.__appVersion = APP_VERSION;
       if (!state.settings) { state.settings = { anno: ANNO_DEFAULT }; }
       state.soRinforzi = state.soRinforzi || [];
+      potaLapidi();
       // NON si usa save(): l'apertura dell'app non e' una modifica. Salvare qui
       // ricomponeva l'archivio locale con la data di "adesso" e lo SPEDIVA al
       // cloud: un PC con dati vecchi sovrascriveva il lavoro al solo aprirsi.
@@ -77,7 +78,7 @@ export function addSoRinforzo(dati) {
   const p = {
     id: "soext-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
     cognome: dati.cognome, nome: dati.nome, rp: dati.rp || "",
-    esterno: true,
+    esterno: true, t: Date.now(),
   };
   state.soRinforzi.push(p);
   save();
@@ -86,11 +87,27 @@ export function addSoRinforzo(dati) {
 
 export function deleteSoRinforzo(id) {
   seedFresh = false;
-  state.soRinforzi = (state.soRinforzi || []).filter(x => x.id !== id);
-  for (const anno of Object.keys(state.causali || {})) {
-    if (state.causali[anno]) state.causali[anno] = state.causali[anno].filter(x => x.p !== id);
+  const t = Date.now();
+  // LAPIDE anche qui: non si rimuove la voce, si segna eliminata con l'orario,
+  // cosi' la cancellazione sopravvive alla fusione con il cloud/altro PC
+  for (const r of (state.soRinforzi || [])) {
+    if (r.id === id) { r.eliminato = true; r.t = t; }
   }
+  // i turni SO dell'esterno diventano LAPIDI (non spariscono e basta)
+  for (const anno of Object.keys(state.causali || {})) {
+    if (state.causali[anno]) {
+      for (const c of state.causali[anno]) {
+        if (c.p === id && c.c) { c.c = ""; c.t = t; }
+      }
+    }
+  }
+  potaLapidi();
   save();
+}
+
+// rinforzi esterni VIVI (le lapidi non si vedono da nessuna parte)
+export function soRinforziAttivi() {
+  return (state.soRinforzi || []).filter(r => !r.eliminato);
 }
 
 export function save() {
@@ -167,10 +184,31 @@ function todayIsoSafe() {
 }
 
 // causali di un anno -> mappa { "personaId|data": codice }
+// NB: le "lapidi" (cancellazioni, c === "") NON compaiono: per il lenzuolo una
+// cella cancellata e' semplicemente vuota
 export function mappaCausali(anno) {
   const m = {};
-  for (const c of (state.causali?.[anno] || [])) m[c.p + "|" + c.d] = c.c;
+  for (const c of (state.causali?.[anno] || [])) {
+    if (c.c) m[c.p + "|" + c.d] = c.c;
+  }
   return m;
+}
+
+// potatura delle lapidi: una cancellazione vecchia (oltre POTATURA_GIORNI) non
+// serve piu' a nessuno (nessun PC rimane cosi' indietro) e si butta per non
+// far crescere l'archivio all'infinito
+const POTATURA_GIORNI = 90;
+function potaLapidi() {
+  const limite = Date.now() - POTATURA_GIORNI * 86400000;
+  for (const anno of Object.keys(state.causali || {})) {
+    if (state.causali[anno]) {
+      state.causali[anno] = state.causali[anno].filter(x => x.c || typeof x.t !== "number" || x.t >= limite);
+    }
+  }
+  // pota anche le lapidi dei rinforzi esterni eliminati (Sala Operativa)
+  if (Array.isArray(state.soRinforzi)) {
+    state.soRinforzi = state.soRinforzi.filter(r => !r.eliminato || typeof r.t !== "number" || r.t >= limite);
+  }
 }
 
 export function setCausale(anno, personId, date, codice) {
@@ -178,11 +216,18 @@ export function setCausale(anno, personId, date, codice) {
   if (!state.causali) state.causali = {};
   if (!state.causali[anno]) state.causali[anno] = [];
   const arr = state.causali[anno];
+  const t = Date.now();
   const i = arr.findIndex(x => x.p === personId && x.d === date);
   if (!codice) {
-    if (i >= 0) arr.splice(i, 1);
-  } else if (i >= 0) arr[i].c = codice;
-  else arr.push({ p: personId, d: date, c: codice });
+    // CANCELLAZIONE: non si rimuove la voce, si lascia una "lapide" con l'orario
+    // (c = ""). Cosi' la cancellazione porta la sua informazione anche quando lo
+    // stato viene fuso col cloud o con un altro PC: senza lapide, una cella
+    // vuota non dice niente e la causale "risorgeva" dal lato che la aveva ancora.
+    if (i >= 0) { arr[i].c = ""; arr[i].t = t; }
+    else arr.push({ p: personId, d: date, c: "", t });
+  } else if (i >= 0) { arr[i].c = codice; arr[i].t = t; }
+  else arr.push({ p: personId, d: date, c: codice, t });
+  potaLapidi();
   save();
 }
 

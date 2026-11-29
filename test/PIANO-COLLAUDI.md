@@ -26,7 +26,7 @@ Esecuzione di tutto: `sh test/run.sh` (vedi README.md per i prerequisiti).
 | 14 | Sala Operativa: solo SO115, causali SO/L/Mis, TURNI SO allineato e <3 rosso, righe alte | reg-v017, reg-so-allineamento |
 | 15 | Rinforzi esterni SO (archivio separato, persistono, cancellabili) | parziale in reg-v017/reg-unit-store (unità store basic); da rafforzare |
 | 16 | Ordine automatico del personale | implicito in tutte le suite UI (i nominativi compaiono sempre ordinati); dedicato: da aggiungere |
-| 17 | Sincronizzazione: scenari avvio (S1-S5, M1, M1b, V1) | reg-avvio-sync |
+| 17 | Sincronizzazione: scenari avvio (S1-S5, M1, M1b, V1) + CANCELLAZIONE causali (lapidi, C1-C6) | reg-avvio-sync, reg-cancellazione-sync |
 | 18 | Unione causali/rinforzi tra due PC (lavoro simultaneo) | reg-merge-collaborativo |
 | 19 | Sincronizzazione viva (novationi applicate senza F5, finestra aperta, auto-rispedizione) | reg-sync-live |
 | 20 | Teatro del disastro multi-dispositivo cronologico | reg-disastro |

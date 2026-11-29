@@ -54,7 +54,22 @@ ok(rpEff(G(), 'p1', '2027-08-01') === 'A5', "(3b) agosto torna al RP stabilito (
 store.setCausale(2027, 'p1', '2027-05-05', 'L');
 ok(G().causali[2027].some(c => c.p === 'p1' && c.d === '2027-05-05' && c.c === 'L'), '(4) causale L scritta');
 store.setCausale(2027, 'p1', '2027-05-05', '');
-ok(!G().causali[2027].some(c => c.p === 'p1' && c.d === '2027-05-05'), '(4b) causale cancellata con codice vuoto');
+{
+  const lapidi = G().causali[2027].filter(c => c.p === 'p1' && c.d === '2027-05-05');
+  ok(lapidi.length === 1 && lapidi[0].c === '' && typeof lapidi[0].t === 'number',
+     "(4b) causale tolta: resta una LAPIDE con orario (c='' + t), cosi' la cancellazione viaggia nella sync");
+  ok(!Object.prototype.hasOwnProperty.call(store.mappaCausali(2027), 'p1|2027-05-05'),
+     '(4b2) per il lenzuolo la cella resta VUOTA (mappaCausali salta le lapidi)');
+
+  // potatura: lapide vecchia oltre 90 giorni buttata, causali vere mai
+  const arr = G().causali[2027];
+  arr.find(c => c.p === 'p1' && c.d === '2027-05-05').t = Date.now() - 91 * 86400000;
+  store.setCausale(2027, 'p2', '2027-05-06', 'L');
+  ok(!G().causali[2027].some(c => c.p === 'p1' && c.d === '2027-05-05'),
+     '(4c) lapide piu vecchia di 90 giorni potata via');
+  ok(G().causali[2027].some(c => c.p === 'p2' && c.d === '2027-05-06'),
+     '(4c2) le causali vere non vengono mai potate');
+}
 
 // (5) export/import: il contenuto RESA identico (i timbri tecnici come
 // __aggiornatoAl possono cambiare perche' importare e' di per se' un salvataggio)
@@ -73,6 +88,19 @@ ok(stessoContenuto(exportato, reimportato), '(5) export/import JSON round trip: 
 let haLanciato = false;
 try { store.importJson('{"blah": 1'); } catch { haLanciato = true; }
 ok(haLanciato, "(5b) import di un file rotto lancia un errore, niente danni");
+
+// (5c) eliminazione rinforzo esterno SO = LAPIDE (stesso metodo delle causali)
+{
+  store.setCausale(2027, 'e1', '2027-05-04', 'SO');
+  store.deleteSoRinforzo('e1');
+  const lap = G().soRinforzi.filter(r => r.id === 'e1');
+  ok(lap.length === 1 && lap[0].eliminato === true && typeof lap[0].t === 'number',
+     "(5c) rinforzo esterno eliminato: resta una LAPIDE (eliminato + orario), cosi' la cancellazione viaggia nella sync");
+  ok(store.soRinforziAttivi().length === 0, '(5c2) soRinforziAttivi NON lo mostra piu');
+  const turni = G().causali[2027].filter(c => c.p === 'e1');
+  ok(turni.length === 1 && turni[0].c === '' && typeof turni[0].t === 'number',
+     "(5c3) anche i turni SO dell'esterno diventano lapidi, non spariscono e basta");
+}
 
 // (6) valor cella: presente/presenteSede con SO e R
 const eng = await import(process.env.ENGINE_BUNDLE || '/tmp/engine-bundle.mjs');
