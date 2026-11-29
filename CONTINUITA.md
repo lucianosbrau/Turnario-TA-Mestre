@@ -329,3 +329,28 @@ reg-unit-store (lapide esterno, attivi, turni SO lapidi). 27 suite PASSATE.
 Limite dichiarato: un PC con l'OROLOGIO sbagliato molto avanti nel futuro potrebbe vincere
 sfavoratamente sui confronti degli orari; il sistema di log errori e le copie di sicurezza
 restano la rete di sicurezza.
+
+## LUCCHETTO MAIN: EPISODIO E RIPRISTINO (29/11)
+
+Trova e correggi di un difetto di CONFIGURAZIONE GitHub (non di codice):
+- il ruleset "main" era finito in stato DISABLED gia' dal 22/12 (minuto dopo la
+  creazione, durante la modifica che toglieva l'opzione Copilot), e l'elenco dei
+  check obbligatori era VUOTO: il lucchetto era spento e la CI non era vincolante
+- scoperto via API (enforcement: disabled + required_status_checks: []) durante
+  l'indagine sul merge via CLI; nessun danno: nessun push diretto e' avvenuto
+- ripristinato dall'utente: enforcement ACTIVE + check "collaudi" richiesto
+- verifica API finale: enforcement=active, required=[collaudi], PR obbligatoria,
+  no force push, no deletions
+
+## MERGE IN AUTONOMIA VIA AUTO-MERGE (29/11)
+
+Il merge immediato da CLI resta bloccato a livello di account GitHub ("Merging
+pull requests via CLI is not allowed"): e' una restrizione di sicurezza di GitHub
+del 2025, non del nostro repo. Delega ottenuta con percorso piu' sicuro:
+- repo: "Allow auto-merge" ON
+- ciclo: branch -> PR -> CI (collaudi) verde -> ARMARE l'auto-merge -> GitHub
+  fonde DA SOLO solo quando i check richiesti passano (regola del ruleset)
+- la fusione non puo' MAI avvenire con CI rossa: e' GitHub a verificare i
+  requisiti, non chi comanda; le suite (27 + teatro del disastro + e2e in CI)
+  restano l'unica porta di pubblicazione
+- dopo il merge: aggiornamento main locale + cancellazione ramo a cura dell'agente
