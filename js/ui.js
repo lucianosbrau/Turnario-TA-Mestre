@@ -291,7 +291,7 @@ function renderSo() {
   };
 
   persone.forEach(p => { html += rigaPersona(p, false, false); });
-  const esterni = (s.soRinforzi || []).slice();
+  const esterni = store.soRinforziAttivi().slice();
   esterni.forEach((p, i) => { html += rigaPersona(p, true, i === 0 && persone.length > 0); });
   // conteggio in basso: per ogni turno, quanti operatori hanno la causale SO
   const tutti = [...persone, ...esterni];
@@ -733,7 +733,7 @@ function esportaExcel(pagine) {
     };
     for (const p of persone) righe.push(rigaPersona(p, false));
     righe.push(["--- Rinforzi esterni ---"]);
-    for (const p of (s.soRinforzi || [])) righe.push(rigaPersona(p, true));
+    for (const p of store.soRinforziAttivi()) righe.push(rigaPersona(p, true));
     foglioRighe.push({ nome: "Sala Operativa", righe });
   }
 
@@ -983,7 +983,7 @@ function totHead(labels) {
 // gestione del personale di rinforzo esterno (solo pagina Sala Operativa)
 function apriSoRinforzi() {
   const s = store.getState();
-  const esterni = s.soRinforzi || [];
+  const esterni = store.soRinforziAttivi();
   $("#form-persona").innerHTML = `
     <h3>Personale di rinforzo (Sala Operativa)</h3>
     <p class="aiuto">Queste persone non fanno parte della sede di Mestre: esistono <b>solo in questa pagina</b> e
@@ -1019,7 +1019,7 @@ function apriSoRinforzi() {
 // eliminazione del personale di rinforzo esterno (Sala Operativa)
 function apriSoElimina() {
   const s = store.getState();
-  const esterni = s.soRinforzi || [];
+  const esterni = store.soRinforziAttivi();
   $("#form-persona").innerHTML = `
     <h3>Elimina personale di rinforzo</h3>
     <p class="aiuto">Rimuove gli esterni dalla Sala Operativa insieme a tutti i loro turni SO.

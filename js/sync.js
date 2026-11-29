@@ -244,9 +244,16 @@ function unisciStato(locale, rem) {
     }
     unito.causali[anno] = Object.values(mappa);
   }
+  // rinforzi esterni (Sala Operativa): stessa regola cella per cella — ha vinto
+  // chi ha toccato per ultimo; anche l'ELIMINAZIONE (eliminato = true) e' una
+  // lapide con il suo orario e puo' vincere
   const ext = {};
   for (const r of (rem.soRinforzi || [])) ext[r.id] = r;
-  for (const r of (locale.soRinforzi || [])) ext[r.id] = r;
+  for (const r of (locale.soRinforzi || [])) {
+    const altra = ext[r.id];
+    if (!altra || tCausale(r) > tCausale(altra) ||
+        (tCausale(r) === tCausale(altra) && !altra.eliminato && r.eliminato)) ext[r.id] = r;
+  }
   unito.soRinforzi = Object.values(ext);
   return unito;
 }

@@ -133,5 +133,45 @@ async function fusione(nome, localeCausali, cloudCausali) {
   ok(celle.length === 1 && celle[0].c === 'Mis', "C6b la modifica datata vince sulla voce vecchia senza orario");
 }
 
+
+// fusione con soRinforzi diversi sui due lati (stesso percorso di sopra)
+async function fusioneRinforzi(localeRinforzi, cloudRinforzi) {
+  globalThis.__applicato = null; ultimaScrittura = null;
+  rispostaCloud = {
+    stato: { personale: [{ id: 'A' }], causali: { 2027: [] }, soRinforzi: cloudRinforzi },
+    aggiornato_al: '2027-06-02T10:00:00.000Z',
+  };
+  const locale = {
+    personale: [{ id: 'A' }],
+    causali: { 2027: [] },
+    soRinforzi: localeRinforzi,
+    __aggiornatoAl: '2027-06-02T10:30:00.000Z',
+    __cloudVisto: '2027-06-02T09:00:00.000Z',
+  };
+  await sync.avvio(applica, () => locale, false);
+  return ultimaScrittura;
+}
+
+
+// C7: RINFORZO ESTERNO eliminato (lapide eliminato + orario) che il cloud ha
+// ancora VIVO: nella fusione deve restare eliminato
+{
+  const r = await fusioneRinforzi(
+    [{ id: 'e1', cognome: 'EST', nome: 'Z', esterno: true, eliminato: true, t: 2000 }],
+    [{ id: 'e1', cognome: 'EST', nome: 'Z', esterno: true, t: 1000 }]);
+  const celle = (r.soRinforzi || []).filter(x => x.id === 'e1');
+  ok(celle.length === 1 && celle[0].eliminato === true, 'C7b nello stato unito il rinforzo resta ELIMINATO (la lapide ha vinto)');
+}
+
+// C8: il collega ha eliminato il rinforzo DOPO che io l\'avevo ancora vivo:
+// la sua cancellazione (piu' recente) deve vincere anche da me
+{
+  const r = await fusioneRinforzi(
+    [{ id: 'e1', cognome: 'EST', nome: 'Z', esterno: true, t: 1000 }],
+    [{ id: 'e1', cognome: 'EST', nome: 'Z', esterno: true, eliminato: true, t: 2000 }]);
+  const celle = (r.soRinforzi || []).filter(x => x.id === 'e1');
+  ok(celle.length === 1 && celle[0].eliminato === true, 'C8b la cancellazione piu recente del collega vince anche da me');
+}
+
 console.log(failures === 0 ? '\nALL OK' : `\n${failures} FAIL`);
 process.exit(failures === 0 ? 0 : 1);

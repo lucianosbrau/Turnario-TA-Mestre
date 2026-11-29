@@ -89,6 +89,19 @@ let haLanciato = false;
 try { store.importJson('{"blah": 1'); } catch { haLanciato = true; }
 ok(haLanciato, "(5b) import di un file rotto lancia un errore, niente danni");
 
+// (5c) eliminazione rinforzo esterno SO = LAPIDE (stesso metodo delle causali)
+{
+  store.setCausale(2027, 'e1', '2027-05-04', 'SO');
+  store.deleteSoRinforzo('e1');
+  const lap = G().soRinforzi.filter(r => r.id === 'e1');
+  ok(lap.length === 1 && lap[0].eliminato === true && typeof lap[0].t === 'number',
+     "(5c) rinforzo esterno eliminato: resta una LAPIDE (eliminato + orario), cosi' la cancellazione viaggia nella sync");
+  ok(store.soRinforziAttivi().length === 0, '(5c2) soRinforziAttivi NON lo mostra piu');
+  const turni = G().causali[2027].filter(c => c.p === 'e1');
+  ok(turni.length === 1 && turni[0].c === '' && typeof turni[0].t === 'number',
+     "(5c3) anche i turni SO dell'esterno diventano lapidi, non spariscono e basta");
+}
+
 // (6) valor cella: presente/presenteSede con SO e R
 const eng = await import(process.env.ENGINE_BUNDLE || '/tmp/engine-bundle.mjs');
 const st = G();

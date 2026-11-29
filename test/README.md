@@ -68,7 +68,9 @@ lancia tutte le suite e stampa PASS/FAIL per ogni controllo.
   col cloud (e fra due PC) vince cella per cella chi ha toccato per ultimo,
   quindi la cancellazione viaggia come le altre modifiche, il collega che ha
   ancora la causale non la puo' far tornare, e una reintegrazione successiva
-  del collega resta rispettata.
+  del collega resta rispettata. Stessa regola per i rinforzi esterni della
+  Sala Operativa (C7/C8): eliminati qui, non risorgono dal cloud o da un
+  altro PC.
 - `reg-export-excel.js` — esporta Excel (SpreadsheetML): XML valido, fogli
   Presenze e Sala Operativa, nominativi e causali (L) presenti, righe di
   conteggio, esterni SO solo quando sono previsti, backup JSON valido.

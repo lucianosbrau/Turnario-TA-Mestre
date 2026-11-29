@@ -78,7 +78,7 @@ export function addSoRinforzo(dati) {
   const p = {
     id: "soext-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
     cognome: dati.cognome, nome: dati.nome, rp: dati.rp || "",
-    esterno: true,
+    esterno: true, t: Date.now(),
   };
   state.soRinforzi.push(p);
   save();
@@ -87,11 +87,27 @@ export function addSoRinforzo(dati) {
 
 export function deleteSoRinforzo(id) {
   seedFresh = false;
-  state.soRinforzi = (state.soRinforzi || []).filter(x => x.id !== id);
-  for (const anno of Object.keys(state.causali || {})) {
-    if (state.causali[anno]) state.causali[anno] = state.causali[anno].filter(x => x.p !== id);
+  const t = Date.now();
+  // LAPIDE anche qui: non si rimuove la voce, si segna eliminata con l'orario,
+  // cosi' la cancellazione sopravvive alla fusione con il cloud/altro PC
+  for (const r of (state.soRinforzi || [])) {
+    if (r.id === id) { r.eliminato = true; r.t = t; }
   }
+  // i turni SO dell'esterno diventano LAPIDI (non spariscono e basta)
+  for (const anno of Object.keys(state.causali || {})) {
+    if (state.causali[anno]) {
+      for (const c of state.causali[anno]) {
+        if (c.p === id && c.c) { c.c = ""; c.t = t; }
+      }
+    }
+  }
+  potaLapidi();
   save();
+}
+
+// rinforzi esterni VIVI (le lapidi non si vedono da nessuna parte)
+export function soRinforziAttivi() {
+  return (state.soRinforzi || []).filter(r => !r.eliminato);
 }
 
 export function save() {
@@ -188,6 +204,10 @@ function potaLapidi() {
     if (state.causali[anno]) {
       state.causali[anno] = state.causali[anno].filter(x => x.c || typeof x.t !== "number" || x.t >= limite);
     }
+  }
+  // pota anche le lapidi dei rinforzi esterni eliminati (Sala Operativa)
+  if (Array.isArray(state.soRinforzi)) {
+    state.soRinforzi = state.soRinforzi.filter(r => !r.eliminato || typeof r.t !== "number" || r.t >= limite);
   }
 }
 

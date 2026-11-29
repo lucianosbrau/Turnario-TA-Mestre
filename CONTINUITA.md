@@ -313,6 +313,19 @@ ancora, cancellazione + causale nuova del collega, reintegrazione, cloud regredi
 normale, voci vecchie senza orario) + estensione di reg-unit-store (lapide, mappa, potatura).
 Tutte le 27 suite PASSATE. APP_VERSION 1.5.0 -> 1.5.1 (cache service worker insieme).
 
+ESTENSIONE ALLA SALA OPERATIVA (richiesta dell'utente, stesso giorno):
+le CELLE del foglio Sala Operativa (SO/L/Mis) passano gia' dalle stesse lapidi
+(setCausale e' unico). Esteso il metodo ai RINFORZI ESTERNI (archivio soRinforzi):
+- js/store.js deleteSoRinforzo: non rimuove piu' la voce, segna eliminato=true con
+  l'orario; anche i turni SO dell'esterno diventano lapidi (c=""); addSoRinforzo
+  da l'orario t alla creazione; nuova soRinforziAttivi() per l'interfaccia
+  (lenzuolo SO, finestre rinforzi, export Excel): le lapidi non si vedono mai.
+- js/sync.js unisciStato: anche i rinforzi esterni si fondono "chi ha toccato
+  per ultimo" (eliminazione compresa); potatura a 90 giorni come le causali.
+Test: C7/C8 in reg-cancellazione-sync (esterno eliminato che il cloud ha vivo ->
+resta eliminato; cancellazione del collega piu' recente vince) + (5c) in
+reg-unit-store (lapide esterno, attivi, turni SO lapidi). 27 suite PASSATE.
+
 Limite dichiarato: un PC con l'OROLOGIO sbagliato molto avanti nel futuro potrebbe vincere
 sfavoratamente sui confronti degli orari; il sistema di log errori e le copie di sicurezza
 restano la rete di sicurezza.
