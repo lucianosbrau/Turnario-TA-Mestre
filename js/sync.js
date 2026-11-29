@@ -217,15 +217,31 @@ export function programmaPush(runLocalmente, leggiStato) {
   }, 2500);
 }
 
-// unione degli stati: causali e rinforzi SO si fondono (le modifiche locali
-// vincono sulle stesse celle); anagrafica e impostazioni restano le locali.
+// unione degli stati: causali e rinforzi SO si fondono; anagrafica e
+// impostazioni restano quelle locali.
+// Le causali si fondono CELLA PER CELLA con la regola "ha vinto chi ha toccato
+// per ultimo" (campo t = orario della modifica): una cancellazione e' una
+// "lapide" (c = "") con il suo orario, quindi PUO' vincere anche contro una
+// causale che l'altro PC ha ancora. Le voci senza orario (archivi vecchi) sono
+// le piu' vecchie di tutte: perdono contro qualsiasi modifica datata.
+// A parita' di orario vince il proprio lato (deterministico, stessa fusione
+// su tutti i PC).
+function tCausale(c) {
+  return typeof c?.t === "number" ? c.t : 0;
+}
+
 function unisciStato(locale, rem) {
   const unito = JSON.parse(JSON.stringify(locale));
   const anni = new Set([...Object.keys(locale.causali || {}), ...Object.keys(rem.causali || {})]);
   for (const anno of anni) {
     const mappa = {};
     for (const c of (rem.causali?.[anno] || [])) mappa[c.p + "|" + c.d] = c;
-    for (const c of (locale.causali?.[anno] || [])) mappa[c.p + "|" + c.d] = c;
+    for (const c of (locale.causali?.[anno] || [])) {
+      const k = c.p + "|" + c.d;
+      const altra = mappa[k];
+      if (!altra || tCausale(c) > tCausale(altra) ||
+          (tCausale(c) === tCausale(altra) && !altra.c)) mappa[k] = c;
+    }
     unito.causali[anno] = Object.values(mappa);
   }
   const ext = {};

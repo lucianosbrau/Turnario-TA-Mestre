@@ -63,6 +63,12 @@ lancia tutte le suite e stampa PASS/FAIL per ogni controllo.
   le novita' del cloud si applicano da sole (niente F5), con una finestra
   aperta o modifiche non ancora spedita si aspetta e avvisa col banner,
   cloud regredito viene unito e rispinto.
+- `reg-cancellazione-sync.mjs` — bug "la causale tolta risorge": togliere
+  una causale lascia una LAPIDE con l'orario della cancellazione; la fusione
+  col cloud (e fra due PC) vince cella per cella chi ha toccato per ultimo,
+  quindi la cancellazione viaggia come le altre modifiche, il collega che ha
+  ancora la causale non la puo' far tornare, e una reintegrazione successiva
+  del collega resta rispettata.
 - `reg-export-excel.js` — esporta Excel (SpreadsheetML): XML valido, fogli
   Presenze e Sala Operativa, nominativi e causali (L) presenti, righe di
   conteggio, esterni SO solo quando sono previsti, backup JSON valido.

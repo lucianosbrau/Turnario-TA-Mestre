@@ -32,7 +32,7 @@ for t in reg-v017 reg-seed-safe reg-push-normale reg-storico reg-cancellazione r
   rc=$?
   if [ "$rc" -ne 0 ]; then echo "== $t USCITA CON CODICE $rc"; FAIL=1; fi
 done
-for t in reg-avvio-sync reg-merge-collaborativo reg-sync-live reg-motore reg-unit-store reg-lock reg-disastro reg-oggi reg-errorlog; do
+for t in reg-avvio-sync reg-merge-collaborativo reg-sync-live reg-motore reg-unit-store reg-lock reg-disastro reg-oggi reg-errorlog reg-cancellazione-sync; do
   echo "== $t"
   node "$REPO/test/$t.mjs"
   rc=$?

@@ -284,3 +284,35 @@ CONSEGUENZA SUL FLUSSO DI LAVORO: da ora in poi la procedura di rilascio è SOLO
 - `test/reg-export-excel.js` (14 asserzioni PASS): l'export Excel produce XML SpreadsheetML valido con i fogli Presenze e Sala Operativa, nominativi e causali (L) presenti, righe di conteggio, esterni SO solo quando previsti; il backup JSON resta valido.
 - `test/reg-omonimi.js` (PASS): dalla finestra personale un omonimo gia' uscito viene RECUPERATO (nessun nuovo record, storico causali intatto); un doppione ATTIVO viene inserito solo con nome differente (es. VERDI GIANNI); l'annullamento non crea nessun record.
 - Le due voci del piano di collaudo (#13 omonimi, #27 export Excel) passano da "da coprire" a coperte; run.sh esegue ora 26 suite (+ e2e in CI, + online a richiesta).
+
+## v1.5.1 — BUG "LA CAUSALE TOLTA RISORGE" (23/12)
+
+Sintomi riferiti dall'utente:
+1. stesso PC: causale inserita e poi tolta -> uscendo dal lenzuolo e rientrando la causale e' di nuovo li;
+2. due PC: il collega inserisce le ferie e poi le toglie -> dall'altro PC le ferie si vedono ancora.
+
+CAUSA (trovata leggendo js/sync.js): unisciStato fonde gli stati facendo l'UNIONE delle causali
+dei due lati: una cella VUOTA (cioe' una cancellazione) non porta nessuna informazione, quindi
+ogni volta che la fusione scatta (cloud andato avanti, cloud regredito, modifiche offline da
+spedire) la causale tolta veniva ri-aggiunta dal lato che la aveva ancora e rispedita in cima.
+
+CURA (metodo "lapide" / tombstone):
+- js/store.js setCausale: togliere una causale non elimina piu' la voce, lascia una LAPIDE
+  (c = "" con l'orario t della cancellazione); le causali modificate/inserite ricevono anch'esse
+  l'orario t. potaLapidi(): le lapidi oltre 90 giorni vengono buttate (l'archivio non cresce).
+  mappaCausali salta le lapidi: per il lenzuolo, i conteggi e l'export la cella resta vuota.
+- js/sync.js unisciStato: fusione CELLA PER CELLA "ha vinto chi ha toccato per ultimo"
+  (confronto degli orari t); le voci senza orario (archivi ante-fix, seed) sono le piu' vecchie
+  di tutti: perdono contro qualsiasi modifica datata; a parita' vince il lato locale
+  (deterministico su tutti i PC).
+- Una reintegrazione successiva fatta dal collega (orario piu' nuovo della mia lapide) vince:
+  la cancellazione non e' eterna.
+
+Verifica: nuova suite test/reg-cancellazione-sync.mjs (C1-C6: cancellazione che il cloud ha
+ancora, cancellazione + causale nuova del collega, reintegrazione, cloud regredito, push
+normale, voci vecchie senza orario) + estensione di reg-unit-store (lapide, mappa, potatura).
+Tutte le 27 suite PASSATE. APP_VERSION 1.5.0 -> 1.5.1 (cache service worker insieme).
+
+Limite dichiarato: un PC con l'OROLOGIO sbagliato molto avanti nel futuro potrebbe vincere
+sfavoratamente sui confronti degli orari; il sistema di log errori e le copie di sicurezza
+restano la rete di sicurezza.
